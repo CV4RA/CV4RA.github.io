@@ -84,7 +84,13 @@ const gallery=[
   ['match','昼夜街景定位 · 特征匹配','Day and night localization · feature matching'],
   ['street','HiGraLoc · 三维场景中的位置预测','HiGraLoc · localization in a 3D scene'],
   ['rain','雨天视觉定位 · 雨景样例','Rainy-day localization · sample scene'],
-  ...benchmarks.map(([name,id])=>[id,name+' · 基准概览',name+' · overview'])
+  ...benchmarks.map(([name,id])=>[id,name+' · 基准概览',name+' · overview']),
+  ['birmingham','伯明翰街区 · 按高度着色的三维点云','Birmingham · 3D point cloud colored by elevation'],
+  ['des4pos','Des4Pos · 文本检索点云子图，绿色为 15 米内的结果','Des4Pos · retrieved point clouds, green indicates an error within 15 m'],
+  ['crossing','昼夜视觉定位 · 同一路口的街景','Visual localization · the same crossing by night and day'],
+  ['heatmap','昼夜视觉定位 · 路口注意力热图','Visual localization · attention maps at the crossing'],
+  ['source','AcrossPlace · Q108 描述来源图（GSV-Cities）','AcrossPlace · Q108 caption source (GSV-Cities)'],
+  ['retrieved','AcrossPlace · Q108 监督训练的 SigLIP 检索结果（GSV-Cities）','AcrossPlace · Q108 supervised SigLIP result (GSV-Cities)']
 ];
 let pictureIndex=0;
 function photo(i){
@@ -95,11 +101,137 @@ function showPicture(index){
   pictureIndex=(index+gallery.length)%gallery.length;
   const [id,zh,eng]=gallery[pictureIndex];
   $('#full').src='lab/figures/'+id+'.webp';
+  $('#full').alt=t(zh,eng);
   $('#caption').textContent=(pictureIndex+1)+' / '+gallery.length+'　'+t(zh,eng);
   if(!$('#picture').open)$('#picture').showModal();
 }
 $('#prev').onclick=()=>showPicture(pictureIndex-1);
-$('#gallery').onclick=()=>showPicture(0);
+// Each slide names the corresponding original(s) in the full-size gallery.
+const slides = [
+  {ids:['birmingham'],layout:'city',title:['伯明翰街区 · 三维点云','Birmingham · 3D point cloud']},
+  {ids:['crossing','heatmap'],layout:'stack',title:['昼夜视觉定位 · 注意力热图','Day–night localization · Attention']},
+  {ids:['source','retrieved'],layout:'row',title:['AcrossPlace · 跨视角地点检索','AcrossPlace · Cross-view retrieval'],
+    labels:[['描述来源图','Caption source'],['检索命中','Retrieved match']]},
+  {ids:['des4pos'],title:['Des4Pos · 文本检索点云','Des4Pos · Text to point cloud']},
+  {ids:['chrono'],title:['ChronoVPR-VQA · 时空推理','ChronoVPR-VQA · Visual reasoning']},
+  {ids:['night','match'],layout:'stack',title:['昼夜视觉定位 · 特征匹配','Visual localization · Feature matches']},
+  {ids:['occ'],title:['OccReason-KITTI · 三维遮挡推理','OccReason-KITTI · 3D occlusion']},
+  {ids:['navigation'],title:['多模态导航 · 街景语义分割','Navigation · Semantic segmentation']}
+];
+const carousel=$('.panorama');
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+let currentSlide=0, paused=motion.matches, visible=true, timer;
+const slideIndex=id=>gallery.findIndex(row=>row[0]===id);
+const two=n=>String(n).padStart(2,'0');
+const frames=[$('.frame.city')];
+const dots=slides.map((slide,i)=>{
+  const dot=document.createElement('button');
+  dot.onclick=()=>selectSlide(i);
+  $('#dots').append(dot);
+  if(i){
+    const frame=document.createElement('span');
+    frame.className='frame '+(slide.layout||'');
+    for(const id of slide.ids){
+      const img=new Image();
+      img.alt='';
+      img.decoding='async';
+      img.fetchPriority='low';
+      img.src='lab/figures/'+id+'.webp';
+      if(slide.labels){
+        const pair=document.createElement('span');
+        pair.append(img,document.createElement('em'));
+        frame.append(pair);
+      }else frame.append(img);
+    }
+    frames.push(frame);
+    $('#frames').append(frame);
+  }
+  return dot;
+});
+function schedule(){
+  clearTimeout(timer);
+  if(!paused && visible && !document.hidden && !document.querySelector('dialog[open]')){
+    timer=setTimeout(()=>selectSlide(currentSlide+1),6000);
+  }
+}
+function selectSlide(n){
+  currentSlide=(n+slides.length)%slides.length;
+  frames.forEach((frame,i)=>{
+    frame.classList.toggle('active',i===currentSlide);
+    if(i===currentSlide)dots[i].setAttribute('aria-current','true');
+    else dots[i].removeAttribute('aria-current');
+  });
+  const title=t(...slides[currentSlide].title);
+  $('#counter').textContent=two(currentSlide+1)+' / '+two(slides.length);
+  $('#subject').textContent=title;
+  $('#gallery').ariaLabel=t('放大查看 · ','Enlarge · ')+title;
+  schedule();
+}
+function playback(){
+  const button=$('#play');
+  button.ariaLabel=paused?t('自动播放','Play slideshow'):t('暂停轮播','Pause slideshow');
+  button.title=button.ariaLabel;
+  button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" style="fill:currentColor;stroke:none"><path d="'+
+    (paused?'M6 3v18l15-9z':'M5 4h5v16H5zM14 4h5v16h-5z')+'"/></svg>';
+  $('.slide-info').setAttribute('aria-live',paused?'polite':'off');
+  schedule();
+}
+function updateShowcase(){
+  carousel.ariaLabel=t('研究图集轮播','Research slideshow');
+  $('#back').ariaLabel=t('上一张','Previous slide');
+  $('#forward').ariaLabel=t('下一张','Next slide');
+  dots.forEach((dot,i)=>{
+    dot.ariaLabel=dot.title=two(i+1)+' · '+t(...slides[i].title);
+    frames[i].querySelectorAll('em').forEach((e,j)=>e.textContent=t(...slides[i].labels[j]));
+  });
+  selectSlide(currentSlide);
+  playback();
+}
+$('#play').onclick=()=>{paused=!paused;playback();};
+$('#back').onclick=()=>selectSlide(currentSlide-1);
+$('#forward').onclick=()=>selectSlide(currentSlide+1);
+$('#gallery').onclick=event=>{
+  const ids=slides[currentSlide].ids;
+  const images=Array.from(frames[currentSlide].querySelectorAll('img'));
+  const index=event.detail?images.findIndex(img=>{
+    const r=img.getBoundingClientRect();
+    return event.clientX>=r.left && event.clientX<=r.right && event.clientY>=r.top && event.clientY<=r.bottom;
+  }):0;
+  showPicture(slideIndex(ids[Math.max(0,index)]));
+  schedule();
+};
+carousel.addEventListener('keydown',event=>{
+  if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
+    event.preventDefault();
+    selectSlide(currentSlide+(event.key==='ArrowLeft'?-1:1));
+  }
+});
+carousel.addEventListener('focusin',e=>{
+  if(e.target.matches(':focus-visible') && e.target.id!=='play'){paused=true;playback();}
+});
+let touch;
+$('#gallery').addEventListener('touchstart',e=>{
+  touch=e.touches.length===1?e.touches[0]:null;
+  clearTimeout(timer);
+},{passive:true});
+$('#gallery').addEventListener('touchend',e=>{
+  if(touch){
+    const dx=e.changedTouches[0].clientX-touch.clientX;
+    const dy=e.changedTouches[0].clientY-touch.clientY;
+    if(Math.abs(dx)>45 && Math.abs(dx)>Math.abs(dy)*1.5){
+      if(e.cancelable)e.preventDefault();
+      selectSlide(currentSlide+(dx<0?1:-1));
+    }
+  }
+  touch=null;
+  schedule();
+},{passive:false});
+$('#gallery').addEventListener('touchcancel',schedule);
+motion.addEventListener('change',e=>{paused=e.matches;playback();});
+document.addEventListener('visibilitychange',schedule);
+all('dialog').forEach(dialog=>dialog.addEventListener('close',schedule));
+new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;schedule();}).observe(carousel);
+
 $('#next').onclick=()=>showPicture(pictureIndex+1);
 $('#dismiss').onclick=()=>$('#picture').close();
 $('#picture').onclick=e=>{if(e.target===$('#picture'))$('#picture').close();};
@@ -158,7 +290,7 @@ function render(){
   $('#close').ariaLabel=t('关闭','Close');
   $('#search').placeholder=t('搜索标题、作者或期刊会议','Title, author or venue');
   $('#search').ariaLabel=t('搜索论文','Search publications');
-  showPeople(); research(); showPapers(); activeNav();
+  showPeople(); research(); showPapers(); activeNav(); updateShowcase();
 }
 function menu(open){$('#menu').setAttribute('aria-expanded',open);$('#nav').classList.toggle('open',open);}
 function activeNav(){
