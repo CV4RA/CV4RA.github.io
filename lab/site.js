@@ -1,7 +1,7 @@
 'use strict';
 const $ = selector => document.querySelector(selector);
 const all = selector => [...document.querySelectorAll(selector)];
-let en = new URLSearchParams(location.search).get('lang') === 'en';
+let en = !['zh','zh-cn'].includes(new URLSearchParams(location.search).get('lang')?.toLowerCase());
 const t = (zh, english) => en ? english : zh;
 const external = (url, text) => '<a class="link" target="_blank" rel="noopener" href="'+url+'">'+text+' ↗</a>';
 const team = [
@@ -85,12 +85,6 @@ const gallery=[
   ['street','HiGraLoc · 三维场景中的位置预测','HiGraLoc · localization in a 3D scene'],
   ['rain','雨天视觉定位 · 雨景样例','Rainy-day localization · sample scene'],
   ...benchmarks.map(([name,id])=>[id,name+' · 基准概览',name+' · overview']),
-  ['birmingham','伯明翰街区 · 按高度着色的三维点云','Birmingham · 3D point cloud colored by elevation'],
-  ['des4pos','Des4Pos · 文本检索点云子图，绿色为 15 米内的结果','Des4Pos · retrieved point clouds, green indicates an error within 15 m'],
-  ['crossing','昼夜视觉定位 · 同一路口的街景','Visual localization · the same crossing by night and day'],
-  ['heatmap','昼夜视觉定位 · 路口注意力热图','Visual localization · attention maps at the crossing'],
-  ['source','AcrossPlace · Q108 描述来源图（GSV-Cities）','AcrossPlace · Q108 caption source (GSV-Cities)'],
-  ['retrieved','AcrossPlace · Q108 监督训练的 SigLIP 检索结果（GSV-Cities）','AcrossPlace · Q108 supervised SigLIP result (GSV-Cities)']
 ];
 let pictureIndex=0;
 function photo(i){
@@ -98,144 +92,24 @@ function photo(i){
   return '<button class="photo" data-photo="'+i+'"><img loading="lazy" src="lab/figures/'+id+'.webp" alt="'+t(zh,eng)+'"></button>';
 }
 function showPicture(index){
-  pictureIndex=(index+gallery.length)%gallery.length;
-  const [id,zh,eng]=gallery[pictureIndex];
+  const hero = index === null;
+  pictureIndex=hero ? null : (index+gallery.length)%gallery.length;
+  const [id,zh,eng]=hero
+    ? ['birmingham','伯明翰街区 · 按高度着色的三维点云','Birmingham · 3D point cloud colored by elevation']
+    : gallery[pictureIndex];
+  $('#prev').hidden=$('#next').hidden=hero;
   $('#full').src='lab/figures/'+id+'.webp';
   $('#full').alt=t(zh,eng);
-  $('#caption').textContent=(pictureIndex+1)+' / '+gallery.length+'　'+t(zh,eng);
+  $('#caption').textContent=(hero?'':(pictureIndex+1)+' / '+gallery.length+'　')+t(zh,eng);
   if(!$('#picture').open)$('#picture').showModal();
 }
+$('#gallery').onclick=()=>showPicture(null);
 $('#prev').onclick=()=>showPicture(pictureIndex-1);
-// Each slide names the corresponding original(s) in the full-size gallery.
-const slides = [
-  {ids:['birmingham'],layout:'city',title:['伯明翰街区 · 三维点云','Birmingham · 3D point cloud']},
-  {ids:['crossing','heatmap'],layout:'stack',title:['昼夜视觉定位 · 注意力热图','Day–night localization · Attention']},
-  {ids:['source','retrieved'],layout:'row',title:['AcrossPlace · 跨视角地点检索','AcrossPlace · Cross-view retrieval'],
-    labels:[['描述来源图','Caption source'],['检索命中','Retrieved match']]},
-  {ids:['des4pos'],title:['Des4Pos · 文本检索点云','Des4Pos · Text to point cloud']},
-  {ids:['chrono'],title:['ChronoVPR-VQA · 时空推理','ChronoVPR-VQA · Visual reasoning']},
-  {ids:['night','match'],layout:'stack',title:['昼夜视觉定位 · 特征匹配','Visual localization · Feature matches']},
-  {ids:['occ'],title:['OccReason-KITTI · 三维遮挡推理','OccReason-KITTI · 3D occlusion']},
-  {ids:['navigation'],title:['多模态导航 · 街景语义分割','Navigation · Semantic segmentation']}
-];
-const carousel=$('.panorama');
-const motion=matchMedia('(prefers-reduced-motion: reduce)');
-let currentSlide=0, paused=motion.matches, visible=true, timer;
-const slideIndex=id=>gallery.findIndex(row=>row[0]===id);
-const two=n=>String(n).padStart(2,'0');
-const frames=[$('.frame.city')];
-const dots=slides.map((slide,i)=>{
-  const dot=document.createElement('button');
-  dot.onclick=()=>selectSlide(i);
-  $('#dots').append(dot);
-  if(i){
-    const frame=document.createElement('span');
-    frame.className='frame '+(slide.layout||'');
-    for(const id of slide.ids){
-      const img=new Image();
-      img.alt='';
-      img.decoding='async';
-      img.fetchPriority='low';
-      img.src='lab/figures/'+id+'.webp';
-      if(slide.labels){
-        const pair=document.createElement('span');
-        pair.append(img,document.createElement('em'));
-        frame.append(pair);
-      }else frame.append(img);
-    }
-    frames.push(frame);
-    $('#frames').append(frame);
-  }
-  return dot;
-});
-function schedule(){
-  clearTimeout(timer);
-  if(!paused && visible && !document.hidden && !document.querySelector('dialog[open]')){
-    timer=setTimeout(()=>selectSlide(currentSlide+1),6000);
-  }
-}
-function selectSlide(n){
-  currentSlide=(n+slides.length)%slides.length;
-  frames.forEach((frame,i)=>{
-    frame.classList.toggle('active',i===currentSlide);
-    if(i===currentSlide)dots[i].setAttribute('aria-current','true');
-    else dots[i].removeAttribute('aria-current');
-  });
-  const title=t(...slides[currentSlide].title);
-  $('#counter').textContent=two(currentSlide+1)+' / '+two(slides.length);
-  $('#subject').textContent=title;
-  $('#gallery').ariaLabel=t('放大查看 · ','Enlarge · ')+title;
-  schedule();
-}
-function playback(){
-  const button=$('#play');
-  button.ariaLabel=paused?t('自动播放','Play slideshow'):t('暂停轮播','Pause slideshow');
-  button.title=button.ariaLabel;
-  button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" style="fill:currentColor;stroke:none"><path d="'+
-    (paused?'M6 3v18l15-9z':'M5 4h5v16H5zM14 4h5v16h-5z')+'"/></svg>';
-  $('.slide-info').setAttribute('aria-live',paused?'polite':'off');
-  schedule();
-}
-function updateShowcase(){
-  carousel.ariaLabel=t('研究图集轮播','Research slideshow');
-  $('#back').ariaLabel=t('上一张','Previous slide');
-  $('#forward').ariaLabel=t('下一张','Next slide');
-  dots.forEach((dot,i)=>{
-    dot.ariaLabel=dot.title=two(i+1)+' · '+t(...slides[i].title);
-    frames[i].querySelectorAll('em').forEach((e,j)=>e.textContent=t(...slides[i].labels[j]));
-  });
-  selectSlide(currentSlide);
-  playback();
-}
-$('#play').onclick=()=>{paused=!paused;playback();};
-$('#back').onclick=()=>selectSlide(currentSlide-1);
-$('#forward').onclick=()=>selectSlide(currentSlide+1);
-$('#gallery').onclick=event=>{
-  const ids=slides[currentSlide].ids;
-  const images=Array.from(frames[currentSlide].querySelectorAll('img'));
-  const index=event.detail?images.findIndex(img=>{
-    const r=img.getBoundingClientRect();
-    return event.clientX>=r.left && event.clientX<=r.right && event.clientY>=r.top && event.clientY<=r.bottom;
-  }):0;
-  showPicture(slideIndex(ids[Math.max(0,index)]));
-  schedule();
-};
-carousel.addEventListener('keydown',event=>{
-  if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
-    event.preventDefault();
-    selectSlide(currentSlide+(event.key==='ArrowLeft'?-1:1));
-  }
-});
-carousel.addEventListener('focusin',e=>{
-  if(e.target.matches(':focus-visible') && e.target.id!=='play'){paused=true;playback();}
-});
-let touch;
-$('#gallery').addEventListener('touchstart',e=>{
-  touch=e.touches.length===1?e.touches[0]:null;
-  clearTimeout(timer);
-},{passive:true});
-$('#gallery').addEventListener('touchend',e=>{
-  if(touch){
-    const dx=e.changedTouches[0].clientX-touch.clientX;
-    const dy=e.changedTouches[0].clientY-touch.clientY;
-    if(Math.abs(dx)>45 && Math.abs(dx)>Math.abs(dy)*1.5){
-      if(e.cancelable)e.preventDefault();
-      selectSlide(currentSlide+(dx<0?1:-1));
-    }
-  }
-  touch=null;
-  schedule();
-},{passive:false});
-$('#gallery').addEventListener('touchcancel',schedule);
-motion.addEventListener('change',e=>{paused=e.matches;playback();});
-document.addEventListener('visibilitychange',schedule);
-all('dialog').forEach(dialog=>dialog.addEventListener('close',schedule));
-new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;schedule();}).observe(carousel);
-
 $('#next').onclick=()=>showPicture(pictureIndex+1);
 $('#dismiss').onclick=()=>$('#picture').close();
 $('#picture').onclick=e=>{if(e.target===$('#picture'))$('#picture').close();};
 $('#picture').onkeydown=e=>{
+  if(pictureIndex===null)return;
   if(e.key==='ArrowLeft')showPicture(pictureIndex-1);
   if(e.key==='ArrowRight')showPicture(pictureIndex+1);
 };
@@ -248,15 +122,14 @@ function research() {
     (web?external(web,t('主页','Project')):'')+external('https://arxiv.org/abs/'+arxiv,t('论文','Paper'))+
     external('https://github.com/CV4RA/'+name,t('代码','Code'))+external(data,t('数据','Data'))+'</div></article>').join('');
   $('#areas').innerHTML=areas.map(([name,desc],i)=>'<article>'+photo(i)+'<h3>'+t(...name)+'</h3><p>'+t(...desc)+'</p><a class="link" data-topic="'+i+'" href="#publications">'+t('相关成果','Related work')+' →</a></article>').join('');
-  const news=[
-    ['2026.12','arXiv',['董书涵、徐若彤和李振雨发布预印本，研究追问策略与坐标解码如何影响三维定位。','Shuhan Dong, Ruotong Xu and Zhenyu Li released a preprint on question selection and coordinate decoding for 3D localization.'],'https://arxiv.org/abs/2612.21687'],
-    ['2026.11','AcrossPlace',['团队发布跨视角地点识别基准 AcrossPlace，评估视觉语言模型从新视角辨认地点的能力。','AcrossPlace tests whether vision-language models recognize familiar places from unseen viewpoints.'],'https://github.com/CV4RA/AcrossPlace'],
-    ['2026.10',t('新成员','People'),['欢迎徐若彤加入实验室，开展大规模室外场景的跨模态定位研究。','Ruotong Xu joined the lab to study cross-modal localization in large outdoor environments.'],'#team'],
-    ['2026.09',t('新成员','People'),['欢迎董书涵加入实验室，开展语言引导的点云与视觉定位研究。','Shuhan Dong joined the lab to work on language-guided point cloud and visual localization.'],'#team'],
-    ['2026','NeurIPS',['尚天翼与李振雨的 OLA-Place 和 HiGraLoc 两项研究获 NeurIPS 2026 接收。','NeurIPS 2026 accepted OLA-Place and HiGraLoc by Tianyi Shang and Zhenyu Li.'],'#publications'],
-    ['2026','CVPR',['李振雨与尚天翼的 A²GC 获 CVPR 2026 接收，论文和实现代码已公开。','CVPR 2026 accepted A²GC by Zhenyu Li and Tianyi Shang. The paper and code are available.'],'https://github.com/CV4RA/A2GC']
-  ];
-  $('#updates').innerHTML=news.map(([date,tag,desc,url])=>'<a href="'+url+'" '+(url.startsWith('#')?'':'target="_blank" rel="noopener"')+'><time>'+date+'</time><strong>'+tag+'</strong><span>'+t(...desc)+'</span><b aria-hidden="true">'+(url.startsWith('#')?'→':'↗')+'</b></a>').join('');
+  const recent = papers
+    .filter(p => p.venue !== 'arXiv' && Number.isInteger(p.acceptanceOrder))
+    .sort((a,b) => a.acceptanceOrder-b.acceptanceOrder)
+    .slice(0,5);
+  $('#updates').innerHTML=recent.map(p=>
+    '<a href="'+p.url+'" target="_blank" rel="noopener"><time>'+p.year+'</time><strong>'+p.venue+
+    '</strong><span lang="en">'+p.title+'</span><b aria-hidden="true">↗</b></a>').join('');
+
 }
 function setFilter(key,query=''){
   filter=key; $('#search').value=query; showPapers();
@@ -284,13 +157,15 @@ function showPapers(){
 function render(){
   document.documentElement.lang=t('zh-CN','en');
   document.title='CV4RA | Computer Vision for Robot Automation';
-  all('[data-en]').forEach(el=>{el.dataset.zh??=el.textContent;el.textContent=t(el.dataset.zh,el.dataset.en);});
+  all('[data-zh]').forEach(el=>{el.dataset.en??=el.textContent;el.textContent=t(el.dataset.zh,el.dataset.en);});
+  $('#gallery').ariaLabel=t('放大伯明翰街区三维点云','Enlarge Birmingham point cloud');
+  $('#gallery img').alt=t('伯明翰街区三维点云','Birmingham 3D point cloud');
   $('#lang').ariaLabel=t('English','中文');
   $('#menu').ariaLabel=t('导航','Menu');
   $('#close').ariaLabel=t('关闭','Close');
   $('#search').placeholder=t('搜索标题、作者或期刊会议','Title, author or venue');
   $('#search').ariaLabel=t('搜索论文','Search publications');
-  showPeople(); research(); showPapers(); activeNav(); updateShowcase();
+  showPeople(); research(); showPapers(); activeNav();
 }
 function menu(open){$('#menu').setAttribute('aria-expanded',open);$('#nav').classList.toggle('open',open);}
 function activeNav(){
@@ -302,7 +177,7 @@ function activeNav(){
 $('#lang').onclick=()=>{
   en=!en;
   const url=new URL(location.href);
-  en?url.searchParams.set('lang','en'):url.searchParams.delete('lang');
+  en?url.searchParams.delete('lang'):url.searchParams.set('lang','zh');
   if(location.protocol!=='file:')history.replaceState(null,'',url);
   render();
 };
@@ -320,8 +195,6 @@ document.addEventListener('click',e=>{
   if(el.closest('#types')){setFilter(el.dataset.key);$('#types [aria-pressed="true"]').focus({preventScroll:true});}
   if(el.id==='reset')setFilter('all');
   if(el.dataset.topic)setFilter('area'+el.dataset.topic);
-  if(el.closest('#updates')&&el.hash==='#team'){group=0;showPeople();}
-  if(el.closest('#updates')&&el.hash==='#publications')setFilter('conference','NeurIPS');
 });
 $('#find').onclick=()=>{setFilter('all');$('#search').focus({preventScroll:true});};
 $('#search').oninput=()=>{if(filter==='featured')filter='all';showPapers();};

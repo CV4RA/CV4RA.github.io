@@ -1,4 +1,5 @@
 // Topics: 0 visual localization, 1 cross-modal localization, 2 embodied navigation.
+// Mark confirmed acceptances with acceptanceOrder, newest first.
 const papers = [
   {
     "year": 2026,
@@ -8,7 +9,8 @@ const papers = [
     "topic": 1,
     "url": "https://openreview.net/forum?id=xJJLGIE6Sb",
     "code": "https://github.com/nuozimiaowu/OLA-Place",
-    "featured": true
+    "featured": true,
+    "acceptanceOrder": 2
   },
   {
     "year": 2026,
@@ -18,7 +20,8 @@ const papers = [
     "topic": 1,
     "url": "https://openreview.net/forum?id=FOlDXBOICc",
     "code": "https://github.com/nuozimiaowu/HiGraLoc",
-    "featured": true
+    "featured": true,
+    "acceptanceOrder": 3
   },
   {
     "year": 2026,
@@ -31,7 +34,8 @@ const papers = [
     "figure": "CVPR.webp",
     "featured": true,
     "poster": "https://cvpr.thecvf.com/media/PosterPDFs/CVPR%202026/36393.png?t=1778054513.688499",
-    "video": "https://www.youtube.com/watch?v=p0mnvVhDJFw"
+    "video": "https://www.youtube.com/watch?v=p0mnvVhDJFw",
+    "acceptanceOrder": 5
   },
   {
     "year": 2026,
@@ -40,7 +44,8 @@ const papers = [
     "authors": "Zhenyu Li, Tianyi Shang, Pengjie Xu",
     "topic": 1,
     "url": "https://ieeexplore.ieee.org/document/11804511",
-    "figure": "TITSL.webp"
+    "figure": "TITSL.webp",
+    "acceptanceOrder": 1
   },
   {
     "year": 2026,
@@ -49,7 +54,8 @@ const papers = [
     "authors": "Zhenyu Li, Tianyi Shang",
     "topic": 0,
     "url": "https://ieeexplore.ieee.org/document/11614538",
-    "figure": "TASE.webp"
+    "figure": "TASE.webp",
+    "acceptanceOrder": 4
   },
   {
     "year": 2026,
