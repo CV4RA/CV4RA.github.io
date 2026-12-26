@@ -6,9 +6,9 @@
 # `jekyll serve`. If you change this file, please restart the server process.
 
 # Site Settings
-title                    : "Li Zhenyu"
-description              : "CV for Robotics"
-repository               : "CV4RA"
+title                    : "CV4RA"
+description              : "Computer Vision for Robot Automation"
+repository               : "CV4RA/CV4RA.github.io"
 google_scholar_stats_use_cdn : true
 
 # google analytics
