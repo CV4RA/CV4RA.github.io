@@ -75,12 +75,13 @@ h3{font-size:21px;font-weight:620;line-height:1.45}
 .link:hover,.person:hover .more,.paper h3 a:hover,.mail:hover{text-decoration:underline;text-underline-offset:4px}
 .tint{background:#f5f7fb}
 .head,.filters,footer{justify-content:space-between;gap:20px;flex-wrap:wrap}
-#updates{margin-top:27px}
-#updates a{display:grid;grid-template-columns:102px 120px 1fr 22px;align-items:baseline;gap:12px;padding:15px 0;border-top:1px solid var(--line)}
-#updates a:hover,.social a:hover,.person:hover .who{color:#1562c7}
-#updates time{font-variant-numeric:tabular-nums;color:var(--muted)}
-#updates strong,#updates b{color:var(--blue)}
-#updates a:last-child{border-bottom:1px solid var(--line)}
+#updates{margin:24px 0 0;padding:0;list-style:none}
+#updates li{display:flex;align-items:baseline;gap:12px;padding:13px 0;border-top:1px solid var(--line);line-height:1.7}
+#updates li:last-child{border-bottom:1px solid var(--line)}
+#updates img{flex:none}
+#updates strong{color:#bd007a;font-weight:600;white-space:nowrap}
+@media(max-width:650px){#updates li{font-size:15px;gap:8px}}
+.social a:hover,.person:hover .who{color:#1562c7}
 .grid{display:grid;gap:30px;margin-top:38px}
 #people{grid-template-columns:repeat(4,1fr);row-gap:36px}
 .person{display:flex;flex-direction:column;align-items:center;line-height:1.6}
@@ -152,7 +153,6 @@ nav svg{display:block}
 nav a:after{display:none}
 #people{grid-template-columns:repeat(2,1fr)}
 .intro{grid-template-columns:23% auto;gap:6%}
-#updates a{grid-template-columns:85px 100px auto 18px;font-size:15px}
 #areas,#bench{grid-template-columns:1fr;gap:35px}
 .grid article{display:grid;grid-template-columns:35% 1fr;column-gap:24px;align-content:start}
 .grid article .photo{grid-row:1/4;margin:auto}
@@ -168,9 +168,6 @@ h2,html:lang(en) h2{font-size:26px}
 h2 small{font-size:16px;margin-left:12px}
 .overview p,#join p{font-size:16px}
 .block{padding-block:40px}
-#updates a{grid-template-columns:auto 1fr auto;gap:4px 15px}
-#updates a span{grid-column:1/-1}
-#updates b{grid-column:3;grid-row:1}
 .grid{margin-top:28px;gap:16px}
 .grid article{display:flex;gap:0}
 .grid h3{margin-top:15px}

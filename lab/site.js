@@ -122,13 +122,50 @@ function research() {
     (web?external(web,t('主页','Project')):'')+external('https://arxiv.org/abs/'+arxiv,t('论文','Paper'))+
     external('https://github.com/CV4RA/'+name,t('代码','Code'))+external(data,t('数据','Data'))+'</div></article>').join('');
   $('#areas').innerHTML=areas.map(([name,desc],i)=>'<article>'+photo(i)+'<h3>'+t(...name)+'</h3><p>'+t(...desc)+'</p><a class="link" data-topic="'+i+'" href="#publications">'+t('相关成果','Related work')+' →</a></article>').join('');
-  const recent = papers
-    .filter(p => p.venue !== 'arXiv' && Number.isInteger(p.acceptanceOrder))
-    .sort((a,b) => a.acceptanceOrder-b.acceptanceOrder)
-    .slice(0,5);
-  $('#updates').innerHTML=recent.map(p=>
-    '<a href="'+p.url+'" target="_blank" rel="noopener"><time>'+p.year+'</time><strong>'+p.venue+
-    '</strong><span lang="en">'+p.title+'</span><b aria-hidden="true">↗</b></a>').join('');
+  // Ordered as in the original homepage News section, one entry per announcement.
+  const news = [
+    [
+      "One paper has been accepted by《IEEE Transactions on Intelligent Transportation Systems》 !",
+      "一篇论文已被 IEEE Transactions on Intelligent Transportation Systems 录用！",
+      "well done👏👏👏!!!",
+      ""
+    ],
+    [
+      "Two papers have been accepted by《NeurIPS 2026》 !",
+      "两篇论文已被 NeurIPS 2026 录用！",
+      "well done👏👏👏!!!",
+      " Congratulations to Tianyi （本科生）！！！"
+    ],
+    [
+      "Our paper \"Hybrid State Space Modeling for Sequence-based Robot Localization Under Challenging Environments\" has been accepted by《IEEE Transactions on Automation Science and Engineering》 !",
+      "论文《Hybrid State Space Modeling for Sequence-based Robot Localization Under Challenging Environments》已被 IEEE Transactions on Automation Science and Engineering 录用！",
+      "well done👏👏👏!!!",
+      ""
+    ],
+    [
+      "Our paper \"A2GC: Asymmetric Aggregation with Geometric Constraints for Locally Aggregated Descriptors\" has been accepted by《CVPR 2026》 !",
+      "论文《A2GC: Asymmetric Aggregation with Geometric Constraints for Locally Aggregated Descriptors》已被 CVPR 2026 录用！",
+      "well done👏👏👏!!!",
+      ""
+    ],
+    [
+      "Our paper \"Vehicle-SceneInteraction: A Text-Driven 3-D Lidar Place Recognition Method for Autonomous Driving\" has been accepted by《IEEE Transactions on Intelligent Transportation Systems》 !",
+      "论文《Vehicle-SceneInteraction: A Text-Driven 3-D Lidar Place Recognition Method for Autonomous Driving》已被 IEEE Transactions on Intelligent Transportation Systems 录用！",
+      "well done👏👏👏!!!",
+      " Congratulations to Tianyi （本科生）！！！"
+    ],
+    [
+      "Our paper \"Seeing Through the Rain: Multi-Stage Attention with Depth-Guided Restoration for Robust Localization\" has been accepted by《IEEE Transactions on Industrial Informatics》 !",
+      "论文《Seeing Through the Rain: Multi-Stage Attention with Depth-Guided Restoration for Robust Localization》已被 IEEE Transactions on Industrial Informatics 录用！",
+      "well done👏👏👏!!!",
+      ""
+    ]
+  ];
+  $('#updates').innerHTML=news.map(([english,chinese,cheer,congratulations])=>
+    '<li><img src="_pages/new.gif" alt=""><div>'+t(chinese,english)+
+    ' <strong>'+t('祝贺！👏👏👏',cheer)+'</strong>'+
+    (congratulations?t(' 祝贺本科生尚天翼！',congratulations):'')+'</div></li>'
+  ).join('');
 
 }
 function setFilter(key,query=''){
