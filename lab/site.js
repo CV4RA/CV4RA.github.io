@@ -46,9 +46,26 @@ const team = [
   }
 ];
 const areas = [
-  [['机器人视觉定位','Visual localization'],['在雨天、夜间或视角变化时，利用连续图像和场景几何特征，帮助机器人认出曾经到过的地方。','We combine image sequences and scene geometry to recognize familiar places in rain, at night and from new viewpoints.']],
-  [['跨模态定位','Cross-modal localization'],['把自然语言中的方位、物体和空间关系与图像和三维点云对应起来，从一句描述推断人在地图上的位置。','We match objects and spatial relations in spoken or written descriptions to images and 3D point clouds to locate a person on a map.']],
-  [['自动驾驶与具身导航','Autonomous navigation'],['让车辆和移动机器人结合历史观测与当前画面，判断遮挡、理解环境变化并选择行进路线。','We study how vehicles and mobile robots use past and present observations to reason about occlusion, interpret changes and choose routes.']]
+  {
+    label:'llms_for_localization', image:1,
+    name:['大语言模型辅助定位','LLMs for Localization'],
+    description:['研究大语言模型如何提取描述中的地标和空间关系，并通过追问消除歧义，推断人在三维地图中的位置。','We study how large language models identify landmarks and spatial relations in a description, then ask follow-up questions to locate a person on a 3D map.']
+  },
+  {
+    label:'vqa', image:9,
+    name:['视觉问答（VQA）','VQA'],
+    description:['结合当前图像、历史街景与三维信息，回答关于遮挡物、视野外地标和环境变化的问题。','Visual question answering combines current views, historical street imagery and 3D evidence to answer questions about occluded objects and changes over time.']
+  },
+  {
+    label:'place_recognition', image:0,
+    name:['地点识别','Place Recognition'],
+    description:['利用街景图像、点云与语言描述，识别不同视角、光照和天气条件下的同一地点。','We match images, point clouds and text to recognize the same place across changes in viewpoint, lighting and weather.']
+  },
+  {
+    label:'autonomous_driving', image:2,
+    name:['自动驾驶','Autonomous Driving'],
+    description:['融合相机图像与激光雷达观测，研究车辆重定位、道路遮挡推理和复杂交通环境中的自主导航。','We combine camera and LiDAR observations to study vehicle relocalization, occlusion reasoning and navigation in complex traffic scenes.']
+  }
 ];
 let group = 0;
 let filter = 'featured';
@@ -85,6 +102,7 @@ const gallery=[
   ['street','HiGraLoc · 三维场景中的位置预测','HiGraLoc · localization in a 3D scene'],
   ['rain','雨天视觉定位 · 雨景样例','Rainy-day localization · sample scene'],
   ...benchmarks.map(([name,id])=>[id,name+' · 基准概览',name+' · overview']),
+  ['vqa','ChronoVPR-VQA · 任务与评测','ChronoVPR-VQA · Tasks and evaluation']
 ];
 let pictureIndex=0;
 function photo(i){
@@ -121,52 +139,37 @@ function research() {
     '<article>'+photo(i+6)+'<h3>'+name+'</h3><p>'+t(...desc)+'</p><div class="resources">'+
     (web?external(web,t('主页','Project')):'')+external('https://arxiv.org/abs/'+arxiv,t('论文','Paper'))+
     external('https://github.com/CV4RA/'+name,t('代码','Code'))+external(data,t('数据','Data'))+'</div></article>').join('');
-  $('#areas').innerHTML=areas.map(([name,desc],i)=>'<article>'+photo(i)+'<h3>'+t(...name)+'</h3><p>'+t(...desc)+'</p><a class="link" data-topic="'+i+'" href="#publications">'+t('相关成果','Related work')+' →</a></article>').join('');
-  // Ordered as in the original homepage News section, one entry per announcement.
-  const news = [
-    [
-      "One paper has been accepted by《IEEE Transactions on Intelligent Transportation Systems》 !",
-      "一篇论文已被 IEEE Transactions on Intelligent Transportation Systems 录用！",
-      "well done👏👏👏!!!",
-      ""
-    ],
-    [
-      "Two papers have been accepted by《NeurIPS 2026》 !",
-      "两篇论文已被 NeurIPS 2026 录用！",
-      "well done👏👏👏!!!",
-      " Congratulations to Tianyi （本科生）！！！"
-    ],
-    [
-      "Our paper \"Hybrid State Space Modeling for Sequence-based Robot Localization Under Challenging Environments\" has been accepted by《IEEE Transactions on Automation Science and Engineering》 !",
-      "论文《Hybrid State Space Modeling for Sequence-based Robot Localization Under Challenging Environments》已被 IEEE Transactions on Automation Science and Engineering 录用！",
-      "well done👏👏👏!!!",
-      ""
-    ],
-    [
-      "Our paper \"A2GC: Asymmetric Aggregation with Geometric Constraints for Locally Aggregated Descriptors\" has been accepted by《CVPR 2026》 !",
-      "论文《A2GC: Asymmetric Aggregation with Geometric Constraints for Locally Aggregated Descriptors》已被 CVPR 2026 录用！",
-      "well done👏👏👏!!!",
-      ""
-    ],
-    [
-      "Our paper \"Vehicle-SceneInteraction: A Text-Driven 3-D Lidar Place Recognition Method for Autonomous Driving\" has been accepted by《IEEE Transactions on Intelligent Transportation Systems》 !",
-      "论文《Vehicle-SceneInteraction: A Text-Driven 3-D Lidar Place Recognition Method for Autonomous Driving》已被 IEEE Transactions on Intelligent Transportation Systems 录用！",
-      "well done👏👏👏!!!",
-      " Congratulations to Tianyi （本科生）！！！"
-    ],
-    [
-      "Our paper \"Seeing Through the Rain: Multi-Stage Attention with Depth-Guided Restoration for Robust Localization\" has been accepted by《IEEE Transactions on Industrial Informatics》 !",
-      "论文《Seeing Through the Rain: Multi-Stage Attention with Depth-Guided Restoration for Robust Localization》已被 IEEE Transactions on Industrial Informatics 录用！",
-      "well done👏👏👏!!!",
-      ""
-    ]
-  ];
-  $('#updates').innerHTML=news.map(([english,chinese,cheer,congratulations])=>
-    '<li><img src="_pages/new.gif" alt=""><div>'+t(chinese,english)+
-    ' <strong>'+t('祝贺！👏👏👏',cheer)+'</strong>'+
-    (congratulations?t(' 祝贺本科生尚天翼！',congratulations):'')+'</div></li>'
-  ).join('');
+  $('#areas').innerHTML=areas.map((area,i)=>{
+    const scholar='https://scholar.google.com/citations?view_op=search_authors&hl=en&mauthors=label:'+area.label;
+    return '<article>'+photo(area.image)+'<h3>'+external(scholar,t(...area.name))+'</h3>'+
+      '<p>'+t(...area.description)+'</p><a class="link" data-topic="'+i+'" href="#publications">'+
+      t('相关成果','Related work')+' →</a></article>';
+  }).join('');
+  renderNews();
+}
 
+function renderNews(){
+  // A single announcement may include more than one title. Keep the original congratulations.
+  const announcements=[
+    ['IEEE Transactions on Intelligent Transportation Systems',['TITS.2026.3749245']],
+    ['NeurIPS 2026',['xJJLGIE6Sb','FOlDXBOICc'],true],
+    ['IEEE Transactions on Automation Science and Engineering',['TASE.2026.3714880']],
+    ['IEEE Transactions on Intelligent Transportation Systems',['TITS.2026.3676077'],true],
+    ['IEEE Transactions on Industrial Informatics',['TII.2026.3674146']],
+    ['CVPR 2026',['CVPR_2026_paper.pdf']]
+  ];
+  $('#updates').innerHTML=announcements.map(([venue,ids,congratulate])=>{
+    const publications=ids.map(id=>papers.find(p=>p.url.endsWith(id)));
+    const month=publications[0].accepted;
+    const links=publications.map(p=>'<a lang="en" class="link" href="'+p.url+'" target="_blank" rel="noopener">'+p.title+'</a>');
+    const subject=links.join(t('》和《',' and '));
+    const intro=t('论文《',links.length>1?'Our papers ':'Our paper ');
+    const verdict=t('》已被 '+venue+' 录用！', (links.length>1?' were':' was')+' accepted by '+venue+'! ');
+    return '<li><div class="when"><time datetime="'+month+'">'+month.replace('-', '.')+
+      '</time><img src="_pages/new.gif" alt=""></div><div>'+intro+subject+verdict+
+      '<strong>'+t('祝贺！👏👏👏','Well done 👏👏👏!')+'</strong>'+
+      (congratulate?t(' 祝贺本科生尚天翼！',' Congratulations to Tianyi (undergraduate)!'):'')+'</div></li>';
+  }).join('');
 }
 function setFilter(key,query=''){
   filter=key; $('#search').value=query; showPapers();
@@ -175,13 +178,13 @@ function showPapers(){
   const q=$('#search').value.trim().toLowerCase().replaceAll('²','2');
   const types=[['featured',t('代表作','Selected')],['all',t('全部','All')],['conference',t('会议','Conferences')],['journal',t('期刊','Journals')],['preprint',t('预印本','Preprints')]];
   const topic=filter.startsWith('area')?Number(filter.slice(4)):null;
-  if(topic!==null) types.push([filter,t(...areas[topic][0])]);
+  if(topic!==null) types.push([filter,t(...areas[topic].name)]);
   tabs('#types',types,filter);
   const subset=papers.filter(p=>{
     const kind=p.venue==='arXiv'?'preprint':['NeurIPS','CVPR','IROS'].includes(p.venue)?'conference':'journal';
     const names=team.filter(m=>p.authors.includes(m.english)).map(m=>m.name).join(' ');
-    const info=[p.title,p.authors,p.venue,p.year,p.code,names].join(' ').toLowerCase().replaceAll('²','2');
-    return (filter==='all'||(filter==='featured'&&p.featured)||filter===kind||p.topic===topic)&&q.split(/\s+/).every(w=>info.includes(w));
+    const info=[p.title,p.authors,p.venue,p.year,p.code,names,...areas.filter(area=>p.topics.includes(area.label)).flatMap(area=>area.name)].join(' ').toLowerCase().replaceAll('²','2');
+    return (filter==='all'||(filter==='featured'&&p.featured)||filter===kind||(topic!==null&&p.topics.includes(areas[topic].label)))&&q.split(/\s+/).every(w=>info.includes(w));
   });
   $('#results').innerHTML=t('共 '+subset.length+' 项','Showing '+subset.length+' results')+(q||topic!==null?' <button class="link" id="reset">'+t('重置','Reset')+'</button>':'');
   $('#list').innerHTML=subset.map(p=>{
